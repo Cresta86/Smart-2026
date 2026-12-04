@@ -852,7 +852,71 @@ dialog input:not([type="checkbox"]), dialog select { background: color-mix(in sr
 .day-card[data-balance]::before { z-index: 2; }
 .legend { align-items: center; }
 
+
+/* =========================================================
+   SINCRONIZZAZIONE
+   ========================================================= */
+.sync-button { position: relative; }
+.sync-dot {
+  position: absolute; right: 7px; bottom: 7px;
+  width: 9px; height: 9px; border-radius: 50%;
+  border: 2px solid var(--bg);
+  background: var(--text-3);
+  transition: background .2s;
+}
+.sync-button[data-state="synced"] .sync-dot { background: var(--pos); }
+.sync-button[data-state="syncing"] .sync-dot,
+.sync-button[data-state="starting"] .sync-dot { background: var(--info, var(--accent)); animation: syncPulse 1s ease-in-out infinite; }
+.sync-button[data-state="offline"] .sync-dot,
+.sync-button[data-state="signedOut"] .sync-dot { background: var(--warn); }
+.sync-button[data-state="error"] .sync-dot { background: var(--neg); }
+.sync-button[data-state="unconfigured"] .sync-dot { display: none; }
+.sync-button[data-state="unconfigured"] { opacity: .6; }
+@keyframes syncPulse { 50% { opacity: .35; } }
+.sync-status { display: flex; gap: .9rem; align-items: flex-start; margin-bottom: 1rem; }
+.sync-status-icon {
+  width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0;
+  display: grid; place-items: center;
+  color: var(--accent-ink); background: var(--accent-soft);
+}
+.sync-status-icon svg { width: 22px; height: 22px; }
+.sync-status strong { font-size: 1rem; }
+.sync-status .hint { margin-top: .2rem; }
+#syncDialog .dialog-actions { justify-content: space-between; }
+#syncDialog .dialog-actions > div { margin-left: auto; }
+#syncSignIn svg { width: 16px; height: 16px; }
+@media (max-width: 720px) { .top-actions { gap: .25rem; } }
+
+[hidden] { display: none !important; }
+
+/* Accesso con email */
+.sync-email { margin-bottom: 1rem; }
+.sync-google { width: 100%; }
+.sync-or { display: flex; align-items: center; gap: .75rem; margin: 1rem 0 .75rem; color: var(--text-3); font-size: .76rem; font-weight: 600; }
+.sync-or::before, .sync-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.sync-email .field-grid label + label { margin-top: .6rem; }
+.sync-email-actions { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-top: .9rem; flex-wrap: wrap; }
+.sync-email-actions > div { display: flex; gap: .5rem; margin-left: auto; }
+
   </style>
+  <script>
+    /*
+     * SINCRONIZZAZIONE PC / TELEFONO
+     * Incolla qui la configurazione del tuo progetto Firebase (vedi README, passo 3).
+     * Esempio:
+     * window.TIMBRATURE_FIREBASE_CONFIG = {
+     *   apiKey: "AIza...", authDomain: "nome-progetto.firebaseapp.com",
+     *   projectId: "nome-progetto", appId: "1:123:web:abc"
+     * };
+     * Questi valori identificano il progetto e non sono segreti: la protezione
+     * dei dati è data dall'accesso con Google e dalle regole di Firestore.
+     */
+    window.TIMBRATURE_FIREBASE_CONFIG = null;
+    window.TimbratureCloudReady = new Promise(function (resolve) {
+      if (window.__TEST_CLOUD_ADAPTER__) resolve(window.__TEST_CLOUD_ADAPTER__);
+      else window.__resolveTimbratureCloud = resolve;
+    });
+  </script>
 </head>
 <body>
   <!-- ============ TOP BAR ============ -->
@@ -879,6 +943,10 @@ dialog input:not([type="checkbox"]), dialog select { background: color-mix(in sr
       </div>
 
       <div class="top-actions">
+        <button class="icon-button sync-button" id="syncButton" type="button" data-state="starting" aria-label="Sincronizzazione" title="Sincronizzazione">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+          <span class="sync-dot" aria-hidden="true"></span>
+        </button>
         <button class="icon-button" id="themeToggle" type="button" aria-label="Attiva tema chiaro" title="Cambia tema">
           <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
           <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
@@ -959,7 +1027,7 @@ dialog input:not([type="checkbox"]), dialog select { background: color-mix(in sr
       </span>
       <span class="foot-right">
         <span class="shortcuts"><kbd>←</kbd><kbd>→</kbd> mesi <kbd>T</kbd> oggi</span>
-        <span class="version">Versione 2026.11.23.4</span>
+        <span class="version">Versione 2026.12.04.1</span>
       </span>
     </footer>
   </main>
@@ -1079,6 +1147,54 @@ dialog input:not([type="checkbox"]), dialog select { background: color-mix(in sr
         <button class="btn primary glass-primary" id="applySmartMonth" type="submit">Inserisci nel mese</button>
       </div>
     </form>
+  </dialog>
+
+  <!-- ============ SINCRONIZZAZIONE ============ -->
+  <dialog id="syncDialog" class="modal" aria-labelledby="syncDialogTitle">
+    <div class="dialog-header">
+      <div><p class="eyebrow">PC e telefono</p><h2 id="syncDialogTitle">Sincronizzazione</h2></div>
+      <button class="icon-button close" type="button" data-close-dialog aria-label="Chiudi">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="dialog-body">
+      <div class="sync-status">
+        <span class="sync-status-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg></span>
+        <div>
+          <strong id="syncStatusTitle">Avvio…</strong>
+          <p id="syncStatusText" class="hint"></p>
+        </div>
+      </div>
+      <div class="error-box" id="syncMessage" role="alert" hidden></div>
+      <form id="syncEmailForm" class="sync-email" novalidate hidden>
+        <button class="btn primary glass-primary sync-google" id="syncSignIn" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.35 11.1H12v2.98h5.35c-.23 1.4-1.6 4.1-5.35 4.1-3.22 0-5.85-2.67-5.85-5.96S8.78 6.26 12 6.26c1.83 0 3.06.78 3.76 1.45l2.56-2.47C16.7 3.73 14.56 2.8 12 2.8 6.92 2.8 2.8 6.92 2.8 12s4.12 9.2 9.2 9.2c5.31 0 8.83-3.73 8.83-8.99 0-.6-.07-1.07-.15-1.53Z"/></svg>
+          Accedi con Google
+        </button>
+        <div class="sync-or"><span>oppure con email</span></div>
+        <div class="field-grid">
+          <label>Email<input id="syncEmail" type="email" autocomplete="username" inputmode="email" placeholder="nome@esempio.it"></label>
+          <label>Password<input id="syncPassword" type="password" autocomplete="current-password" minlength="6" placeholder="Almeno 6 caratteri"></label>
+        </div>
+        <div class="sync-email-actions">
+          <button class="link-button" id="syncReset" type="button">Password dimenticata?</button>
+          <div>
+            <button class="btn ghost" id="syncSignUp" type="button">Crea account</button>
+            <button class="btn primary" id="syncEmailSignIn" type="submit">Accedi</button>
+          </div>
+        </div>
+      </form>
+      <div id="syncSetup" class="live-preview" hidden>
+        Per usare gli stessi dati su PC e telefono serve una configurazione una tantum (circa 10 minuti): segui la guida nel file <strong>README.md</strong>, sezione «Sincronizzazione PC / telefono».
+      </div>
+      <p class="hint">I dati restano sempre anche su questo dispositivo: l'app funziona pure senza connessione e invia le modifiche appena torna la rete.</p>
+    </div>
+    <div class="dialog-actions">
+      <button class="btn danger" id="syncSignOut" type="button" hidden>Esci</button>
+      <div>
+        <button class="btn ghost" id="syncNow" type="button" hidden>Sincronizza ora</button>
+      </div>
+    </div>
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -1271,10 +1387,347 @@ dialog input:not([type="checkbox"]), dialog select { background: color-mix(in sr
 
   </script>
   <script>
+/* ---- sync-core.js ---- */
+/*
+ * Timbrature Smart · regole di unione tra dispositivi
+ * --------------------------------------------------------------
+ * Ogni giornata porta l'ora dell'ultima modifica (updatedAt, in ms).
+ * Le giornate cancellate lasciano una "traccia" (deleted[data] = ora)
+ * così la cancellazione arriva anche sugli altri dispositivi.
+ * Per ogni data vince la modifica più recente; a parità, il dato del cloud.
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  root.TimbratureSyncCore = api;
+})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  "use strict";
+
+  const RECORD_FIELDS = ["type", "entry", "exit", "lunchOut", "lunchIn", "note", "updatedAt"];
+
+  function ts(value) {
+    const n = Number(value);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  }
+
+  /** Tiene solo i campi noti, così nel cloud non finisce nulla di inatteso. */
+  function cleanRecord(record) {
+    if (!record || typeof record !== "object") return null;
+    const out = {};
+    for (const field of RECORD_FIELDS) {
+      if (field === "updatedAt") { if (ts(record.updatedAt)) out.updatedAt = ts(record.updatedAt); continue; }
+      if (record[field] !== undefined && record[field] !== null) out[field] = String(record[field]).slice(0, 200);
+    }
+    return out;
+  }
+
+  function emptyMonth() { return { days: {}, deleted: {} }; }
+
+  function normalizeMonth(month) {
+    const out = emptyMonth();
+    if (!month || typeof month !== "object") return out;
+    for (const [date, record] of Object.entries(month.days || {})) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+      const clean = cleanRecord(record);
+      if (clean) out.days[date] = clean;
+    }
+    for (const [date, when] of Object.entries(month.deleted || {})) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(date) && ts(when)) out.deleted[date] = ts(when);
+    }
+    return out;
+  }
+
+  /**
+   * Unisce lo stato locale e quello del cloud.
+   * @returns {{ month, localChanged: boolean, remoteChanged: boolean }}
+   */
+  function mergeMonth(localMonth, remoteMonth) {
+    const local = normalizeMonth(localMonth);
+    const remote = normalizeMonth(remoteMonth);
+    const merged = emptyMonth();
+    const dates = new Set([
+      ...Object.keys(local.days), ...Object.keys(local.deleted),
+      ...Object.keys(remote.days), ...Object.keys(remote.deleted)
+    ]);
+    for (const date of dates) {
+      const candidates = [];
+      if (remote.days[date]) candidates.push({ kind: "record", at: ts(remote.days[date].updatedAt), value: remote.days[date], rank: 3 });
+      if (local.days[date]) candidates.push({ kind: "record", at: ts(local.days[date].updatedAt), value: local.days[date], rank: 2 });
+      if (remote.deleted[date]) candidates.push({ kind: "deleted", at: remote.deleted[date], rank: 1 });
+      if (local.deleted[date]) candidates.push({ kind: "deleted", at: local.deleted[date], rank: 0 });
+      // Più recente vince; a parità: cancellazione > dato cloud > dato locale
+      candidates.sort((a, b) => (b.at - a.at)
+        || ((b.kind === "deleted") - (a.kind === "deleted"))
+        || (b.rank - a.rank));
+      const winner = candidates[0];
+      if (winner.kind === "record") merged.days[date] = winner.value;
+      else merged.deleted[date] = Math.max(remote.deleted[date] || 0, local.deleted[date] || 0);
+    }
+    const same = (a, b) => JSON.stringify(sortKeys(a)) === JSON.stringify(sortKeys(b));
+    return { month: merged, localChanged: !same(merged, local), remoteChanged: !same(merged, remote) };
+  }
+
+  function sortKeys(month) {
+    const order = (obj) => Object.fromEntries(Object.keys(obj).sort().map((k) => [k, obj[k] && typeof obj[k] === "object" ? Object.fromEntries(Object.keys(obj[k]).sort().map((f) => [f, obj[k][f]])) : obj[k]]));
+    return { days: order(month.days), deleted: order(month.deleted) };
+  }
+
+  /** Imposta una giornata con l'ora di modifica e rimuove l'eventuale traccia di cancellazione. */
+  function putDay(month, date, record, now = Date.now()) {
+    const next = normalizeMonth(month);
+    next.days[date] = { ...cleanRecord(record), updatedAt: now };
+    delete next.deleted[date];
+    return next;
+  }
+
+  /** Cancella una giornata lasciando la traccia per gli altri dispositivi. */
+  function deleteDay(month, date, now = Date.now()) {
+    const next = normalizeMonth(month);
+    delete next.days[date];
+    next.deleted[date] = now;
+    return next;
+  }
+
+  return Object.freeze({ cleanRecord, normalizeMonth, mergeMonth, putDay, deleteDay, emptyMonth });
+});
+
+  </script>
+  <script>
+/* ---- sync.js ---- */
+/*
+ * Timbrature Smart · sincronizzazione tra dispositivi
+ * --------------------------------------------------------------
+ * I dati restano sempre anche nel browser (funziona offline).
+ * Se l'utente accede con Google, ogni mese viene unito con la copia
+ * nel cloud (Firebase Firestore) e le modifiche degli altri dispositivi
+ * arrivano in tempo reale sul mese visualizzato.
+ *
+ * Il collegamento al cloud ("adapter") è fornito da index.html:
+ * window.TimbratureCloudReady → { configured, onAuth, signIn, signOut, watchDoc, transactDoc }
+ */
+(function () {
+  "use strict";
+  const Core = window.TimbratureSyncCore;
+  const PREFIX = "timbrature-semplici-v1:";
+  const DELETED_PREFIX = PREFIX + "deleted:";
+  const PENDING_KEY = PREFIX + "sync:pending";
+  const LAST_SYNC_KEY = PREFIX + "sync:last";
+  const MONTH_KEY_RE = /^\d{4}-\d{2}$/;
+  const RETRY_MS = 30000;
+
+  let adapter = null;
+  let user = null;
+  let activeMonth = "";
+  let unwatch = null;
+  let flushing = null;
+  let retryTimer = null;
+  let state = { status: "starting", email: "", lastSync: Number(localStorage.getItem(LAST_SYNC_KEY)) || 0, message: "" };
+  const listeners = { month: [], status: [] };
+
+  // ---------- archivio locale ----------
+  function readJson(key, fallback) {
+    try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch (_) { return fallback; }
+  }
+  function loadMonth(key) {
+    return Core.normalizeMonth({ days: readJson(PREFIX + key, {}), deleted: readJson(DELETED_PREFIX + key, {}) });
+  }
+  function writeLocal(key, month) {
+    const clean = Core.normalizeMonth(month);
+    if (Object.keys(clean.days).length) localStorage.setItem(PREFIX + key, JSON.stringify(clean.days));
+    else localStorage.removeItem(PREFIX + key);
+    if (Object.keys(clean.deleted).length) localStorage.setItem(DELETED_PREFIX + key, JSON.stringify(clean.deleted));
+    else localStorage.removeItem(DELETED_PREFIX + key);
+    return clean;
+  }
+  function localMonthKeys() {
+    const keys = new Set();
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i) || "";
+      const m = k.startsWith(DELETED_PREFIX) ? k.slice(DELETED_PREFIX.length) : k.startsWith(PREFIX) ? k.slice(PREFIX.length) : "";
+      if (MONTH_KEY_RE.test(m)) keys.add(m);
+    }
+    return [...keys].sort();
+  }
+  function pending() { return new Set(readJson(PENDING_KEY, [])); }
+  function setPending(set) { localStorage.setItem(PENDING_KEY, JSON.stringify([...set].sort())); }
+  function addPending(key) { const p = pending(); p.add(key); setPending(p); }
+
+  // ---------- stato ----------
+  function setStatus(patch) {
+    state = { ...state, ...patch };
+    listeners.status.forEach((fn) => { try { fn({ ...state, pending: pending().size }); } catch (e) { console.error(e); } });
+  }
+  function emitMonth(key, month) {
+    listeners.month.forEach((fn) => { try { fn(key, month); } catch (e) { console.error(e); } });
+  }
+  function docPath(key) { return ["users", user.uid, "months", key]; }
+
+  function friendlyError(error) {
+    const code = String(error && (error.code || error.message) || "");
+    if (/permission-denied|PERMISSION_DENIED/i.test(code)) return "Accesso negato dal cloud: controlla le regole di sicurezza di Firestore (vedi README).";
+    if (isOfflineError(error)) return "Sei offline: le modifiche verranno inviate appena torna la connessione.";
+    if (/unauthorized-domain/i.test(code)) return "Questo indirizzo non è autorizzato in Firebase: aggiungilo in Authentication → Impostazioni → Domini autorizzati.";
+    if (/popup-closed|cancelled-popup/i.test(code)) return "Accesso annullato.";
+    if (/invalid-credential|wrong-password|user-not-found|invalid-login/i.test(code)) return "Email o password non corrette.";
+    if (/email-already-in-use/i.test(code)) return "Esiste già un account con questa email: usa «Accedi».";
+    if (/weak-password/i.test(code)) return "La password deve avere almeno 6 caratteri.";
+    if (/invalid-email|missing-email/i.test(code)) return "Indirizzo email non valido.";
+    if (/missing-password/i.test(code)) return "Inserisci la password.";
+    if (/too-many-requests/i.test(code)) return "Troppi tentativi: riprova tra qualche minuto.";
+    if (/operation-not-allowed/i.test(code)) return "L'accesso con email non è attivo nel progetto Firebase (vedi README, passo 2).";
+    return "Sincronizzazione non riuscita: riprovo tra poco.";
+  }
+
+  function isOfflineError(error) {
+    const code = String(error && (error.code || error.message) || "");
+    return !navigator.onLine || /unavailable|offline|network|deadline-exceeded/i.test(code);
+  }
+
+  // ---------- invio e unione ----------
+  async function flushMonth(key) {
+    let mergedResult = null;
+    await adapter.transactDoc(docPath(key), (remote) => {
+      const result = Core.mergeMonth(loadMonth(key), remote);
+      mergedResult = result;
+      return result.remoteChanged ? { ...result.month, updatedAt: Date.now(), v: 1 } : null;
+    });
+    if (mergedResult && mergedResult.localChanged) {
+      const saved = writeLocal(key, mergedResult.month);
+      emitMonth(key, saved);
+    }
+  }
+
+  async function flush() {
+    if (!adapter || !user) return;
+    if (flushing) return flushing;
+    flushing = (async () => {
+      const keys = [...pending()];
+      if (!keys.length) { setStatus({ status: "synced", message: "" }); return; }
+      setStatus({ status: "syncing", message: "" });
+      let failed = null;
+      for (const key of keys) {
+        try {
+          await flushMonth(key);
+          const p = pending(); p.delete(key); setPending(p);
+        } catch (error) {
+          console.warn("Sincronizzazione", key, error);
+          failed = error;
+          break;
+        }
+      }
+      if (failed) {
+        setStatus({ status: isOfflineError(failed) ? "offline" : "error", message: friendlyError(failed) });
+        scheduleRetry();
+      } else {
+        const now = Date.now();
+        localStorage.setItem(LAST_SYNC_KEY, String(now));
+        setStatus({ status: "synced", lastSync: now, message: "" });
+      }
+    })();
+    try { await flushing; } finally { flushing = null; }
+  }
+
+  function scheduleRetry() {
+    clearTimeout(retryTimer);
+    retryTimer = setTimeout(() => { if (user && pending().size) flush(); }, RETRY_MS);
+  }
+
+  function watchActive() {
+    if (unwatch) { try { unwatch(); } catch (_) {} unwatch = null; }
+    if (!adapter || !user || !activeMonth) return;
+    const key = activeMonth;
+    unwatch = adapter.watchDoc(docPath(key), (remote) => {
+      const result = Core.mergeMonth(loadMonth(key), remote);
+      if (result.localChanged) emitMonth(key, writeLocal(key, result.month));
+      if (result.remoteChanged) { addPending(key); flush(); }
+      else if (!pending().size) {
+        const now = Date.now();
+        localStorage.setItem(LAST_SYNC_KEY, String(now));
+        setStatus({ status: "synced", lastSync: now, message: "" });
+      }
+    }, (error) => {
+      console.warn("Ascolto cloud", error);
+      setStatus({ status: isOfflineError(error) ? "offline" : "error", message: friendlyError(error) });
+    });
+  }
+
+  // ---------- API per l'app ----------
+  const api = {
+    loadMonth,
+    /** Salva nel browser e, se collegato, invia al cloud. */
+    saveMonth(key, month) {
+      const saved = writeLocal(key, month);
+      addPending(key);
+      if (user) flush(); else if (state.status === "synced") setStatus({ status: "signedOut" });
+      return saved;
+    },
+    setActiveMonth(key) {
+      if (key === activeMonth) return;
+      activeMonth = key;
+      watchActive();
+    },
+    onMonthUpdated(fn) { listeners.month.push(fn); },
+    onStatus(fn) { listeners.status.push(fn); fn({ ...state, pending: pending().size }); },
+    getStatus() { return { ...state, pending: pending().size }; },
+    async signIn() {
+      if (!adapter || !adapter.configured) return;
+      try { await adapter.signIn(); }
+      catch (error) { setStatus({ message: friendlyError(error) }); throw error; }
+    },
+    async signInEmail(email, password) {
+      if (!adapter || !adapter.configured) return;
+      try { setStatus({ message: "" }); await adapter.signInEmail(email, password); }
+      catch (error) { setStatus({ message: friendlyError(error) }); throw error; }
+    },
+    async signUpEmail(email, password) {
+      if (!adapter || !adapter.configured) return;
+      try { setStatus({ message: "" }); await adapter.signUpEmail(email, password); }
+      catch (error) { setStatus({ message: friendlyError(error) }); throw error; }
+    },
+    async resetPassword(email) {
+      if (!adapter || !adapter.configured) return;
+      try { setStatus({ message: "" }); await adapter.resetPassword(email); }
+      catch (error) { setStatus({ message: friendlyError(error) }); throw error; }
+    },
+    async signOut() { if (adapter && adapter.configured) await adapter.signOut(); },
+    syncNow() { localMonthKeys().forEach(addPending); return flush(); }
+  };
+  window.TimbratureSync = api;
+
+  // ---------- avvio ----------
+  const ready = window.TimbratureCloudReady || Promise.resolve({ configured: false });
+  ready.then((cloud) => {
+    adapter = cloud && cloud.configured && !cloud.failed ? cloud : null;
+    if (!cloud || !cloud.configured) { setStatus({ status: "unconfigured" }); return; }
+    if (cloud.failed) { setStatus({ status: "error", message: "Impossibile caricare il servizio di sincronizzazione: controlla la connessione." }); return; }
+    adapter.onAuth((nextUser) => {
+      user = nextUser;
+      if (!user) {
+        if (unwatch) { try { unwatch(); } catch (_) {} unwatch = null; }
+        setStatus({ status: "signedOut", email: "" });
+        return;
+      }
+      setStatus({ status: "syncing", email: user.email || "" });
+      // Al primo accesso su questo dispositivo, porta nel cloud tutti i mesi già presenti.
+      localMonthKeys().forEach(addPending);
+      watchActive();
+      flush();
+    });
+  });
+  window.addEventListener("online", () => { if (user) flush(); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && user) { if (pending().size) flush(); }
+  });
+})();
+
+  </script>
+  <script>
 /* ---- app.js ---- */
 (function () {
   "use strict";
   const Core = window.SimpleTimeCore;
+  const SyncCore = window.TimbratureSyncCore;
+  const Sync = window.TimbratureSync;
   const STORAGE_PREFIX = "timbrature-semplici-v1:";
   const SMART_PATTERN_KEY = "timbrature-semplici-v1:smart-weekdays";
   const monthNames = ["Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno", "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"];
@@ -1283,6 +1736,7 @@ dialog input:not([type="checkbox"]), dialog select { background: color-mix(in sr
   shown = new Date(shown.getFullYear(), shown.getMonth(), 1);
   let activeDate = "";
   let records = {};
+  let deleted = {};
 
   const $ = (id) => document.getElementById(id);
   const els = {
@@ -1296,10 +1750,26 @@ dialog input:not([type="checkbox"]), dialog select { background: color-mix(in sr
   function monthKey() { return `${shown.getFullYear()}-${String(shown.getMonth() + 1).padStart(2, "0")}`; }
   function storageKey() { return STORAGE_PREFIX + monthKey(); }
   function load() {
-    try { records = JSON.parse(localStorage.getItem(storageKey()) || "{}"); }
-    catch (_) { records = {}; }
+    const month = Sync.loadMonth(monthKey());
+    records = month.days;
+    deleted = month.deleted;
+    Sync.setActiveMonth(monthKey());
   }
-  function persist() { localStorage.setItem(storageKey(), JSON.stringify(records)); }
+  function persist() {
+    const saved = Sync.saveMonth(monthKey(), { days: records, deleted });
+    records = saved.days;
+    deleted = saved.deleted;
+  }
+  function putDay(date, record) {
+    const next = SyncCore.putDay({ days: records, deleted }, date, record);
+    records = next.days;
+    deleted = next.deleted;
+  }
+  function removeDay(date) {
+    const next = SyncCore.deleteDay({ days: records, deleted }, date);
+    records = next.days;
+    deleted = next.deleted;
+  }
   function isoDate(day) { return `${monthKey()}-${String(day).padStart(2, "0")}`; }
   function escapeHtml(value) {
     return String(value || "").replace(/[&<>'"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" }[char]));
@@ -1516,7 +1986,7 @@ dialog input:not([type="checkbox"]), dialog select { background: color-mix(in sr
       els.error.hidden = false;
       return;
     }
-    records[activeDate] = record;
+    putDay(activeDate, record);
     persist();
     els.dialog.close();
     render();
@@ -1524,7 +1994,7 @@ dialog input:not([type="checkbox"]), dialog select { background: color-mix(in sr
   });
   els.delete.addEventListener("click", () => {
     if (!activeDate || !records[activeDate]) return;
-    delete records[activeDate];
+    removeDay(activeDate);
     persist();
     els.dialog.close();
     render();
@@ -1536,8 +2006,8 @@ dialog input:not([type="checkbox"]), dialog select { background: color-mix(in sr
   $("resetMonth").addEventListener("click", () => {
     if (!Object.keys(records).length) { showToast("Il mese è già vuoto"); return; }
     if (!window.confirm(`Cancellare tutte le timbrature di ${monthNames[shown.getMonth()]} ${shown.getFullYear()}?`)) return;
-    records = {};
-    localStorage.removeItem(storageKey());
+    Object.keys(records).forEach(removeDay);
+    persist();
     render();
     showToast("Mese azzerato");
   });
@@ -1558,7 +2028,7 @@ dialog input:not([type="checkbox"]), dialog select { background: color-mix(in sr
     let skipped = 0;
     dates.forEach((date) => {
       if (records[date] && !overwrite) { skipped += 1; return; }
-      records[date] = { type: "smart", entry: "08:00", exit: "16:45", lunchOut: "", lunchIn: "", note: "" };
+      putDay(date, { type: "smart", entry: "08:00", exit: "16:45", lunchOut: "", lunchIn: "", note: "" });
       applied += 1;
     });
     localStorage.setItem(SMART_PATTERN_KEY, JSON.stringify(weekdays));
@@ -1619,10 +2089,176 @@ dialog input:not([type="checkbox"]), dialog select { background: color-mix(in sr
     dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
   });
 
+
+  // ---------- Sincronizzazione PC / telefono ----------
+  const syncButton = $("syncButton");
+  const syncDialog = $("syncDialog");
+  const syncTitle = $("syncStatusTitle");
+  const syncText = $("syncStatusText");
+  const syncMessage = $("syncMessage");
+  const syncSignIn = $("syncSignIn");
+  const syncSignOut = $("syncSignOut");
+  const syncNow = $("syncNow");
+  const syncSetup = $("syncSetup");
+  const syncEmailForm = $("syncEmailForm");
+  const syncEmail = $("syncEmail");
+  const syncPassword = $("syncPassword");
+  const syncSignUp = $("syncSignUp");
+  const syncReset = $("syncReset");
+
+  function timeAgo(ms) {
+    if (!ms) return "mai";
+    const diff = Math.max(0, Date.now() - ms);
+    if (diff < 60000) return "pochi secondi fa";
+    if (diff < 3600000) return `${Math.round(diff / 60000)} min fa`;
+    return new Date(ms).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" });
+  }
+  const STATUS_LABEL = {
+    starting: ["Avvio…", "Controllo della sincronizzazione in corso."],
+    unconfigured: ["Solo su questo dispositivo", "La sincronizzazione non è ancora configurata: i dati restano in questo browser."],
+    signedOut: ["Non collegato", "Accedi con Google o con email e password per avere gli stessi dati su PC e telefono."],
+    syncing: ["Sincronizzazione…", "Invio e ricezione delle modifiche in corso."],
+    synced: ["Sincronizzato", "PC e telefono vedono gli stessi dati."],
+    offline: ["Offline", "Le modifiche sono salvate qui e verranno inviate appena torna la connessione."],
+    error: ["Da verificare", "La sincronizzazione ha avuto un problema."]
+  };
+  function renderSync(status) {
+    const [title, text] = STATUS_LABEL[status.status] || STATUS_LABEL.starting;
+    syncButton.dataset.state = status.status;
+    syncButton.title = `Sincronizzazione: ${title}`;
+    syncButton.setAttribute("aria-label", `Sincronizzazione: ${title}`);
+    syncTitle.textContent = title;
+    let detail = text;
+    if (status.email) detail += ` Account: ${status.email}.`;
+    if (status.status === "synced" || status.lastSync) detail += ` Ultima sincronizzazione: ${timeAgo(status.lastSync)}.`;
+    if (status.pending && status.status !== "synced") detail += ` Mesi in attesa di invio: ${status.pending}.`;
+    syncText.textContent = detail;
+    syncMessage.textContent = status.message || "";
+    syncMessage.hidden = !status.message;
+    const signedIn = Boolean(status.email);
+    syncEmailForm.hidden = status.status === "unconfigured" || status.status === "starting" || signedIn;
+    syncSignOut.hidden = !signedIn;
+    syncNow.hidden = !signedIn;
+    syncSetup.hidden = status.status !== "unconfigured";
+  }
+  Sync.onStatus(renderSync);
+  Sync.onMonthUpdated((key, month) => {
+    if (key !== monthKey()) return;
+    records = month.days;
+    deleted = month.deleted;
+    render();
+    if (!els.dialog.open) showToast("Dati aggiornati da un altro dispositivo");
+  });
+  syncButton.addEventListener("click", () => { renderSync(Sync.getStatus()); syncDialog.showModal(); });
+  syncDialog.addEventListener("click", (event) => { if (event.target === syncDialog) syncDialog.close(); });
+  syncSignIn.addEventListener("click", async () => {
+    syncSignIn.disabled = true;
+    try { await Sync.signIn(); showToast("Accesso eseguito: sincronizzazione attiva"); }
+    catch (_) { /* il messaggio è già nella finestra */ }
+    finally { syncSignIn.disabled = false; }
+  });
+  function emailFields() {
+    const email = syncEmail.value.trim();
+    const password = syncPassword.value;
+    return { email, password };
+  }
+  async function emailAction(button, action, okMessage) {
+    button.disabled = true;
+    try {
+      await action();
+      if (okMessage) showToast(okMessage);
+      syncPassword.value = "";
+    } catch (_) { /* messaggio già mostrato nella finestra */ }
+    finally { button.disabled = false; }
+  }
+  syncEmailForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const { email, password } = emailFields();
+    emailAction($("syncEmailSignIn"), () => Sync.signInEmail(email, password), "Accesso eseguito: sincronizzazione attiva");
+  });
+  syncSignUp.addEventListener("click", () => {
+    const { email, password } = emailFields();
+    emailAction(syncSignUp, () => Sync.signUpEmail(email, password), "Account creato: sincronizzazione attiva");
+  });
+  syncReset.addEventListener("click", () => {
+    const { email } = emailFields();
+    if (!email) { syncEmail.focus(); showToast("Scrivi prima la tua email"); return; }
+    emailAction(syncReset, () => Sync.resetPassword(email), "Ti abbiamo inviato un'email per reimpostare la password");
+  });
+  syncSignOut.addEventListener("click", async () => {
+    await Sync.signOut();
+    showToast("Disconnesso: i dati restano su questo dispositivo");
+  });
+  syncNow.addEventListener("click", async () => {
+    syncNow.disabled = true;
+    try { await Sync.syncNow(); } finally { syncNow.disabled = false; }
+  });
+
   load();
   render();
 })();
 
+  </script>
+  <script type="module">
+    /* Collegamento a Firebase (caricato solo se la configurazione è presente). */
+    const resolve = window.__resolveTimbratureCloud;
+    const config = window.TIMBRATURE_FIREBASE_CONFIG;
+    if (resolve) {
+      if (!config || !config.apiKey || !config.projectId) {
+        resolve({ configured: false });
+      } else {
+        try {
+          const V = "10.12.2";
+          const [appMod, authMod, fsMod] = await Promise.all([
+            import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),
+            import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`),
+            import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`)
+          ]);
+          const app = appMod.initializeApp(config);
+          const auth = authMod.getAuth(app);
+          const db = fsMod.getFirestore(app);
+          const provider = new authMod.GoogleAuthProvider();
+          provider.setCustomParameters({ prompt: "select_account" });
+          authMod.getRedirectResult(auth).catch((error) => console.warn("Accesso", error));
+          resolve({
+            configured: true,
+            onAuth(callback) {
+              authMod.onAuthStateChanged(auth, (u) => callback(u ? { uid: u.uid, email: u.email || "" } : null));
+            },
+            async signIn() {
+              try {
+                await authMod.signInWithPopup(auth, provider);
+              } catch (error) {
+                if (/popup-blocked|operation-not-supported|web-storage-unsupported/.test(error.code || "")) {
+                  await authMod.signInWithRedirect(auth, provider);
+                } else {
+                  throw error;
+                }
+              }
+            },
+            signInEmail(email, password) { return authMod.signInWithEmailAndPassword(auth, email, password); },
+            signUpEmail(email, password) { return authMod.createUserWithEmailAndPassword(auth, email, password); },
+            resetPassword(email) { authMod.useDeviceLanguage(auth); return authMod.sendPasswordResetEmail(auth, email); },
+            signOut() { return authMod.signOut(auth); },
+            watchDoc(path, onData, onError) {
+              return fsMod.onSnapshot(fsMod.doc(db, ...path),
+                (snap) => onData(snap.exists() ? snap.data() : null), onError);
+            },
+            transactDoc(path, update) {
+              const ref = fsMod.doc(db, ...path);
+              return fsMod.runTransaction(db, async (tx) => {
+                const snap = await tx.get(ref);
+                const next = update(snap.exists() ? snap.data() : null);
+                if (next) tx.set(ref, next);
+              });
+            }
+          });
+        } catch (error) {
+          console.error("Firebase non disponibile", error);
+          resolve({ configured: true, failed: true });
+        }
+      }
+    }
   </script>
 </body>
 </html>
